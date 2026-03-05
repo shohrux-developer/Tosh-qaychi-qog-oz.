@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="night">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tosh · Qaychi · Qog'oz</title>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--tt:0.6s cubic-bezier(.4,0,.2,1);}
+
+[data-theme="night"]{
+  --bg1:#03030e;--bg2:#07071a;
+  --surface:rgba(14,14,32,0.92);--card:rgba(20,20,40,0.95);
+  --border:rgba(160,160,255,0.11);
+  --text:#eeeeff;--muted:#5858a0;
+  --accent:#ff4488;--blue:#44ccff;
+  --gold:#ffd700;--green:#00eea0;--red:#ff2244;
+  --shadow:rgba(0,0,0,0.8);
+  --glow1:rgba(255,60,130,0.12);--glow2:rgba(60,180,255,0.1);
+}
+[data-theme="day"]{
+  --bg1:#cce4ff;--bg2:#aad0ff;
+  --surface:rgba(255,255,255,0.92);--card:rgba(235,247,255,0.97);
+  --border:rgba(60,120,255,0.14);
+  --text:#1a1e50;--muted:#6080b0;
+  --accent:#e02060;--blue:#1888d8;
+  --gold:#b07800;--green:#009870;--red:#cc1140;
+  --shadow:rgba(60,100,200,0.18);
+  --glow1:rgba(255,120,60,0.07);--glow2:rgba(30,140,255,0.07);
+}
+
+html,body{min-height:100%}
+body{
+  background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 100%);
+  color:var(--text);font-family:'Nunito',sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;padding:16px 14px 50px;
+  overflow-x:hidden;
+  transition:background var(--tt),color var(--tt);
+  position:relative;
+}
+
+/* ═══ CANVAS BG ═══ */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ═══ SHOOTING STARS ═══ */
+#star-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;transition:opacity 0.8s;}
+[data-theme="day"] #star-canvas{opacity:0;}
+[data-theme="night"] #star-canvas{opacity:1;}
+
+/* ═══ CELESTIAL ═══ */
+.celestial{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:1;pointer-events:none;width:62px;height:62px;}
+.sun{
+  position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 38% 32%,#fffee0,#ffe600 48%,#ff9800);
+  box-shadow:0 0 0 6px rgba(255,220,0,0.12),0 0 32px 12px rgba(255,200,0,0.4),0 0 80px 30px rgba(255,160,0,0.15);
+  animation:sunSpin 20s linear infinite,sunPulse 4s ease-in-out infinite;
+  transition:opacity 0.7s;
+}
+/* Sun rays */
+.sun::before{
+  content:'';position:absolute;inset:-10px;border-radius:50%;
+  background:conic-gradient(
+    rgba(255,230,0,0.15) 0deg, transparent 20deg,
+    rgba(255,230,0,0.15) 40deg, transparent 60deg,
+    rgba(255,230,0,0.15) 80deg, transparent 100deg,
+    rgba(255,230,0,0.15) 120deg, transparent 140deg,
+    rgba(255,230,0,0.15) 160deg, transparent 180deg,
+    rgba(255,230,0,0.15) 200deg, transparent 220deg,
+    rgba(255,230,0,0.15) 240deg, transparent 260deg,
+    rgba(255,230,0,0.15) 280deg, transparent 300deg,
+    rgba(255,230,0,0.15) 320deg, transparent 340deg,
+    rgba(255,230,0,0.15) 360deg
+  );
+  border-radius:50%;animation:sunSpin 8s linear infinite;
+}
+@keyframes sunSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes sunPulse{0%,100%{box-shadow:0 0 0 6px rgba(255,220,0,0.12),0 0 32px 12px rgba(255,200,0,0.4);}50%{box-shadow:0 0 0 10px rgba(255,220,0,0.18),0 0 50px 22px rgba(255,200,0,0.55);}}
+
+.moon{
+  position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#fffef0,#d0dcf8 55%,#8890c8);
+  box-shadow:0 0 20px 8px rgba(180,200,255,0.35),0 0 60px 20px rgba(150,160,255,0.12);
+  animation:moonPulse 5s ease-in-out infinite;
+  transition:opacity 0.7s;
+}
+/* Moon craters */
+.moon::before{content:'';position:absolute;width:10px;height:10px;background:rgba(140,150,200,0.3);border-radius:50%;top:30%;left:55%;}
+.moon::after{content:'';position:absolute;width:7px;height:7px;background:rgba(140,150,200,0.25);border-radius:50%;top:55%;left:30%;}
+@keyframes moonPulse{0%,100%{box-shadow:0 0 20px 8px rgba(180,200,255,0.35);}50%{box-shadow:0 0 35px 16px rgba(190,210,255,0.5);}}
+[data-theme="day"] .moon{opacity:0;}
+[data-theme="night"] .sun{opacity:0;}
+
+/* ═══ CLOUDS ═══ */
+.cloud-wrap{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;transition:opacity 0.8s;}
+[data-theme="night"] .cloud-wrap{opacity:0;}
+[data-theme="day"] .cloud-wrap{opacity:1;}
+.cloud{
+  position:absolute;
+  animation:cloudMove linear infinite;
+  filter:blur(1px);
+}
+.cloud-body{
+  position:relative;background:rgba(255,255,255,0.75);
+  border-radius:60px;
+  box-shadow:0 4px 20px rgba(180,200,255,0.3);
+}
+.cloud-body::before,.cloud-body::after{
+  content:'';position:absolute;background:rgba(255,255,255,0.8);border-radius:50%;
+}
+.cloud-body::before{width:55%;height:190%;top:-48%;left:17%;}
+.cloud-body::after{width:38%;height:160%;top:-30%;left:47%;}
+@keyframes cloudMove{from{transform:translateX(-300px);}to{transform:translateX(calc(100vw + 300px));}}
+
+/* ═══ THEME TOGGLE ═══ */
+.theme-btn{
+  position:fixed;top:16px;right:16px;z-index:200;
+  width:58px;height:30px;border-radius:50px;
+  background:var(--card);border:1.5px solid var(--border);
+  cursor:pointer;display:flex;align-items:center;padding:3px;
+  box-shadow:0 2px 16px var(--shadow);
+  transition:background 0.4s,border 0.4s,box-shadow 0.4s;
+}
+.theme-thumb{
+  width:22px;height:22px;border-radius:50%;
+  transition:transform 0.4s cubic-bezier(.4,0,.2,1),background 0.4s;
+  display:flex;align-items:center;justify-content:center;font-size:12px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.4);
+}
+[data-theme="night"] .theme-thumb{transform:translateX(0);background:linear-gradient(135deg,#1828a0,#3848d8);}
+[data-theme="day"] .theme-thumb{transform:translateX(26px);background:linear-gradient(135deg,#ffd600,#ff9400);}
+
+/* ═══ WRAP ═══ */
+.wrap{position:relative;z-index:2;width:100%;max-width:540px;}
+
+/* ═══ HEADER ═══ */
+header{text-align:center;padding:76px 0 10px;}
+.game-logo{
+  font-family:'Russo One',sans-serif;
+  font-size:clamp(1.5rem,6vw,2.4rem);
+  letter-spacing:0.04em;
+  background:linear-gradient(110deg,var(--accent) 0%,var(--gold) 45%,var(--blue) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  position:relative;
+}
+.game-logo::after{
+  content:attr(data-text);
+  position:absolute;inset:0;
+  background:linear-gradient(110deg,var(--accent) 0%,var(--gold) 45%,var(--blue) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:blur(8px);opacity:0.35;z-index:-1;
+}
+.subtitle{font-size:0.62rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--muted);margin-top:5px;}
+
+/* ═══ SCOREBOARD ═══ */
+.scoreboard{
+  display:grid;grid-template-columns:1fr 50px 1fr;align-items:center;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:22px;padding:14px 20px;margin:14px 0 6px;
+  box-shadow:0 4px 28px var(--shadow),inset 0 1px 0 rgba(255,255,255,0.06);
+  backdrop-filter:blur(12px);
+  transition:background var(--tt),border var(--tt),box-shadow var(--tt);
+}
+.score-side{text-align:center;}
+.score-lbl{font-size:0.57rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
+.score-num{
+  font-family:'Russo One',sans-serif;font-size:2.8rem;line-height:1;
+  transition:color 0.4s;
+}
+.score-num.player{color:var(--blue);}
+.score-num.cpu{color:var(--accent);}
+.score-num.bump{animation:bump 0.38s ease;}
+@keyframes bump{0%{transform:scale(1)}45%{transform:scale(1.55)}100%{transform:scale(1)}}
+.score-vs{
+  font-family:'Russo One',sans-serif;font-size:0.85rem;color:var(--muted);
+  text-align:center;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:8px;padding:4px 0;
+}
+
+/* ═══ STREAK ═══ */
+.streak{
+  text-align:center;min-height:22px;
+  font-size:0.72rem;font-weight:900;letter-spacing:0.07em;
+  color:var(--gold);margin-bottom:5px;
+  text-shadow:0 0 12px rgba(255,215,0,0.4);
+}
+
+/* ═══ ARENA ═══ */
+.arena{
+  background:var(--surface);
+  border:1px solid var(--border);border-radius:26px;
+  min-height:220px;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:12px;padding:20px 18px;margin-bottom:12px;
+  box-shadow:0 8px 40px var(--shadow),inset 0 1px 0 rgba(255,255,255,0.06);
+  backdrop-filter:blur(14px);
+  position:relative;overflow:hidden;
+  transition:background var(--tt),border var(--tt),box-shadow var(--tt);
+}
+/* Subtle inner glow */
+.arena::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(255,255,255,0.03) 0%,transparent 70%);
+  pointer-events:none;
+}
+.arena-row{display:flex;align-items:flex-end;justify-content:space-between;width:100%;gap:8px;}
+.arena-side{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;}
+.arena-lbl{
+  font-size:0.6rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);
+  background:var(--card);padding:3px 10px;border-radius:50px;
+  border:1px solid var(--border);
+}
+.vs-badge{
+  font-family:'Russo One',sans-serif;font-size:0.85rem;color:var(--muted);
+  border:1px solid var(--border);border-radius:10px;padding:6px 10px;
+  flex-shrink:0;align-self:center;background:var(--card);
+}
+.waiting-msg{color:var(--muted);font-size:0.9rem;text-align:center;padding:28px 0;line-height:1.8;}
+
+/* ═══ COUNTDOWN ═══ */
+.countdown{
+  font-family:'Russo One',sans-serif;font-size:3.5rem;color:var(--gold);
+  text-shadow:0 0 28px rgba(255,215,0,0.65),0 0 60px rgba(255,215,0,0.3);
+  animation:cdPop 0.32s cubic-bezier(.175,.885,.32,1.275);
+}
+@keyframes cdPop{from{transform:scale(2);opacity:0;}to{transform:scale(1);opacity:1;}}
+
+/* ═══ HAND CONTAINER ═══ */
+.hand-wrap{
+  width:100px;height:118px;
+  display:flex;align-items:flex-end;justify-content:center;
+}
+.hand-wrap svg{width:94px;height:112px;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.55));}
+.hand-wrap.cpu-hand svg{transform:scaleX(-1);}
+
+/* ─ SHAKE – nice smooth pump ─ */
+.hand-wrap.shaking{animation:hShake 0.44s ease-in-out infinite;transform-origin:bottom center;}
+@keyframes hShake{
+  0%  {transform:translateY(0) rotate(0deg);}
+  22% {transform:translateY(-22px) rotate(-6deg);}
+  44% {transform:translateY(0) rotate(0deg);}
+  66% {transform:translateY(-15px) rotate(5deg);}
+  88% {transform:translateY(-4px) rotate(-2deg);}
+  100%{transform:translateY(0) rotate(0deg);}
+}
+.hand-wrap.cpu-hand.shaking{animation:hShakeCPU 0.44s ease-in-out infinite;}
+@keyframes hShakeCPU{
+  0%  {transform:translateY(0) scaleX(-1) rotate(0deg);}
+  22% {transform:translateY(-22px) scaleX(-1) rotate(6deg);}
+  44% {transform:translateY(0) scaleX(-1) rotate(0deg);}
+  66% {transform:translateY(-15px) scaleX(-1) rotate(-5deg);}
+  88% {transform:translateY(-4px) scaleX(-1) rotate(2deg);}
+  100%{transform:translateY(0) scaleX(-1) rotate(0deg);}
+}
+
+/* ─ REVEAL ─ */
+.hand-inner.pop{animation:hPop 0.55s cubic-bezier(.175,.885,.32,1.275) forwards;}
+.cpu-hand .hand-inner.pop{animation:hPopCPU 0.55s cubic-bezier(.175,.885,.32,1.275) forwards;}
+@keyframes hPop{0%{transform:scale(0.1) translateY(50px);opacity:0;}100%{transform:scale(1) translateY(0);opacity:1;}}
+@keyframes hPopCPU{0%{transform:scaleX(-1) scale(0.1) translateY(50px);opacity:0;}100%{transform:scaleX(-1) scale(1) translateY(0);opacity:1;}}
+
+/* ═══ THINKING ═══ */
+.thinking{display:flex;gap:7px;align-items:center;padding:18px;}
+.thinking span{
+  width:11px;height:11px;border-radius:50%;
+  animation:tdot 0.55s ease-in-out infinite alternate;
+}
+.thinking span:nth-child(1){background:var(--accent);animation-delay:0s;}
+.thinking span:nth-child(2){background:var(--blue);animation-delay:0.18s;}
+.thinking span:nth-child(3){background:var(--gold);animation-delay:0.36s;}
+@keyframes tdot{from{transform:translateY(0);opacity:0.3;}to{transform:translateY(-12px);opacity:1;}}
+
+/* ═══ RESULT CARDS ═══ */
+.result-visual{width:100%;animation:rPop 0.5s cubic-bezier(.175,.885,.32,1.275);}
+@keyframes rPop{from{transform:scale(0.3) translateY(24px);opacity:0;}to{transform:scale(1) translateY(0);opacity:1;}}
+.result-card{
+  display:flex;flex-direction:column;align-items:center;
+  gap:6px;padding:14px 20px;border-radius:20px;border:1.5px solid;width:100%;
+}
+.result-card.win{
+  background:linear-gradient(145deg,rgba(0,230,160,0.13),rgba(0,200,130,0.05));
+  border-color:rgba(0,230,160,0.38);
+  box-shadow:0 4px 20px rgba(0,220,150,0.12);
+}
+.result-card.lose{
+  background:linear-gradient(145deg,rgba(255,40,80,0.15),rgba(200,0,50,0.05));
+  border-color:rgba(255,40,80,0.36);
+  box-shadow:0 4px 20px rgba(255,30,60,0.12);
+}
+.result-card.draw{
+  background:linear-gradient(145deg,rgba(100,100,200,0.13),rgba(80,80,160,0.05));
+  border-color:rgba(120,120,210,0.3);
+  box-shadow:0 4px 20px rgba(100,100,200,0.1);
+}
+.result-label{font-family:'Russo One',sans-serif;font-size:1.15rem;letter-spacing:0.04em;}
+.result-card.win  .result-label{color:var(--green);}
+.result-card.lose .result-label{color:var(--red);}
+.result-card.draw .result-label{color:#a0a0d0;}
+.result-sub{font-size:0.68rem;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);}
+
+/* Win human */
+.human-icon{
+  width:56px;height:56px;border-radius:50%;
+  background:linear-gradient(135deg,#005878,#0090b8);
+  border:2px solid rgba(70,200,240,0.45);
+  display:flex;align-items:center;justify-content:center;font-size:1.85rem;
+  box-shadow:0 0 22px rgba(0,200,230,0.4),0 4px 14px rgba(0,0,0,0.4);
+  animation:hWin 0.6s ease;
+}
+@keyframes hWin{0%{transform:scale(0.5) rotate(-15deg);}60%{transform:scale(1.15) rotate(5deg);}100%{transform:scale(1) rotate(0);}}
+
+/* Lose robot */
+.robot-icon{
+  width:56px;height:56px;border-radius:10px;
+  background:linear-gradient(135deg,#9a0020,#cc0033);
+  border:2px solid rgba(255,80,100,0.45);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  box-shadow:0 0 24px rgba(255,20,60,0.45),0 4px 14px rgba(0,0,0,0.5);
+  animation:robotWin 0.6s ease,robotGlow 1.4s ease-in-out infinite alternate;
+  padding:4px;
+}
+@keyframes robotWin{0%{transform:scale(0.5) rotate(10deg);}60%{transform:scale(1.12) rotate(-5deg);}100%{transform:scale(1) rotate(0);}}
+@keyframes robotGlow{
+  from{box-shadow:0 0 24px rgba(255,20,60,0.45),0 4px 14px rgba(0,0,0,0.5);}
+  to{box-shadow:0 0 40px rgba(255,30,70,0.7),0 4px 16px rgba(0,0,0,0.5);}
+}
+.r-antenna{width:3px;height:8px;background:rgba(255,160,160,0.6);border-radius:2px;margin-bottom:-2px;}
+.r-eyes{display:flex;gap:7px;}
+.r-eye{
+  width:10px;height:10px;border-radius:50%;background:#ff6666;
+  box-shadow:0 0 8px rgba(255,80,80,0.9);
+  animation:eyeBlink 3.5s ease-in-out infinite;
+}
+.r-eye:nth-child(2){animation-delay:0.2s;}
+@keyframes eyeBlink{0%,85%,100%{transform:scaleY(1);}90%{transform:scaleY(0.07);}}
+.r-mouth{width:20px;height:4px;background:rgba(255,140,140,0.35);border-radius:2px;margin-top:4px;}
+
+/* Draw */
+.draw-row{display:flex;gap:14px;align-items:center;}
+.draw-person{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.draw-avatar{
+  width:46px;height:46px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:1.65rem;
+  border:2px solid var(--border);
+}
+.draw-lbl{font-size:0.52rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);}
+.draw-hs{font-size:1.8rem;align-self:center;animation:hsPulse 1s ease-in-out infinite alternate;}
+@keyframes hsPulse{from{transform:scale(0.9);}to{transform:scale(1.12);}}
+
+/* ═══ CHOICE BUTTONS ═══ */
+.choices-section{margin:2px 0 11px;}
+.choices-lbl{text-align:center;font-size:0.62rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.choice-btn{
+  background:var(--card);border:1.5px solid var(--border);border-radius:20px;
+  padding:15px 6px 13px;cursor:pointer;
+  transition:all 0.22s ease;
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  position:relative;overflow:hidden;
+  backdrop-filter:blur(8px);
+  box-shadow:0 2px 12px var(--shadow);
+}
+.choice-btn::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 0%,rgba(255,255,255,0.07) 0%,transparent 65%);
+  pointer-events:none;
+}
+.choice-btn:hover{transform:translateY(-6px);}
+.choice-btn:hover .choice-name{color:var(--text);}
+.choice-btn:active{transform:scale(0.94) translateY(-2px);}
+.choice-btn:disabled{opacity:0.32;cursor:not-allowed;transform:none;}
+.choice-btn.tosh:hover{border-color:var(--gold);box-shadow:0 12px 32px rgba(255,210,0,0.2),0 2px 12px var(--shadow);}
+.choice-btn.qaychi:hover{border-color:var(--accent);box-shadow:0 12px 32px rgba(255,60,140,0.22),0 2px 12px var(--shadow);}
+.choice-btn.qogoz:hover{border-color:var(--blue);box-shadow:0 12px 32px rgba(60,200,255,0.2),0 2px 12px var(--shadow);}
+.btn-hand{width:54px;height:60px;display:flex;align-items:flex-end;justify-content:center;}
+.btn-hand svg{width:52px;height:60px;filter:drop-shadow(0 3px 8px rgba(0,0,0,0.45));}
+.choice-name{
+  font-family:'Russo One',sans-serif;font-size:0.57rem;
+  letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);
+  transition:color 0.2s;
+}
+
+/* ═══ HISTORY ═══ */
+.history-section{
+  background:var(--surface);border:1px solid var(--border);border-radius:18px;
+  padding:12px 15px;margin-bottom:10px;backdrop-filter:blur(12px);
+  box-shadow:0 2px 16px var(--shadow);
+  transition:background var(--tt),border var(--tt);
+}
+.history-title{font-size:0.56rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.history-list{display:flex;gap:5px;flex-wrap:wrap;min-height:25px;}
+.history-item{
+  width:25px;height:25px;display:flex;align-items:center;justify-content:center;
+  border-radius:7px;font-size:0.8rem;animation:hItem 0.3s ease;
+}
+@keyframes hItem{from{opacity:0;transform:translateX(-7px);}to{opacity:1;transform:translateX(0);}}
+.history-item.win{background:rgba(0,230,160,0.15);border:1px solid rgba(0,200,140,0.2);}
+.history-item.lose{background:rgba(255,40,80,0.13);border:1px solid rgba(220,30,60,0.18);}
+.history-item.draw{background:rgba(100,100,200,0.1);border:1px solid rgba(100,100,180,0.15);}
+
+/* ═══ RESET BTN ═══ */
+.reset-btn{
+  display:block;width:100%;padding:12px;background:var(--card);
+  border:1px solid var(--border);border-radius:14px;color:var(--muted);
+  font-family:'Nunito',sans-serif;font-size:0.75rem;font-weight:800;
+  letter-spacing:0.13em;text-transform:uppercase;cursor:pointer;
+  transition:all 0.22s;backdrop-filter:blur(8px);
+  box-shadow:0 2px 10px var(--shadow);
+}
+.reset-btn:hover{
+  border-color:rgba(255,255,255,0.22);color:var(--text);
+  background:var(--surface);transform:translateY(-2px);
+  box-shadow:0 6px 20px var(--shadow);
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<canvas id="star-canvas"></canvas>
+
+<div class="cloud-wrap" id="cloud-wrap"></div>
+
+<div class="celestial">
+  <div class="sun"></div>
+  <div class="moon"></div>
+</div>
+
+<button class="theme-btn" id="theme-btn" title="Kun/Tun rejimi">
+  <div class="theme-thumb" id="theme-thumb">🌙</div>
+</button>
+
+<div class="wrap">
+  <header>
+    <div class="game-logo" data-text="TOSH · QAYCHI · QOG'OZ">TOSH · QAYCHI · QOG'OZ</div>
+    <div class="subtitle">Kompyuterga qarshi o'yna</div>
+  </header>
+
+  <div class="scoreboard">
+    <div class="score-side">
+      <div class="score-lbl">Sen</div>
+      <div class="score-num player" id="player-score">0</div>
+    </div>
+    <div class="score-vs">VS</div>
+    <div class="score-side">
+      <div class="score-lbl">Komp</div>
+      <div class="score-num cpu" id="cpu-score">0</div>
+    </div>
+  </div>
+  <div class="streak" id="streak"></div>
+
+  <div class="arena" id="arena">
+    <div class="waiting-msg">✨ Quyidagilardan birini tanlang ✨</div>
+  </div>
+
+  <div class="choices-section">
+    <div class="choices-lbl">Tanlovingizni qiling</div>
+    <div class="choices">
+      <button class="choice-btn tosh"   id="btn-tosh"   onclick="play('tosh')">
+        <div class="btn-hand" id="bh-tosh"></div>
+        <span class="choice-name">Tosh</span>
+      </button>
+      <button class="choice-btn qaychi" id="btn-qaychi" onclick="play('qaychi')">
+        <div class="btn-hand" id="bh-qaychi"></div>
+        <span class="choice-name">Qaychi</span>
+      </button>
+      <button class="choice-btn qogoz"  id="btn-qogoz"  onclick="play('qogoz')">
+        <div class="btn-hand" id="bh-qogoz"></div>
+        <span class="choice-name">Qog'oz</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="history-section">
+    <div class="history-title">📋 O'yin tarixi</div>
+    <div class="history-list" id="history-list">
+      <span style="color:var(--muted);font-size:0.78rem">Hali o'yin yo'q</span>
+    </div>
+  </div>
+  <button class="reset-btn" onclick="resetGame()">🔄 &nbsp;Qayta boshlash</button>
+</div>
+
+<script>
+/* ══════════════════════════════════
+   BEAUTIFUL HAND SVGs
+══════════════════════════════════ */
+const C = {
+  s1:'#f7c896', s2:'#f2b476', s3:'#e89a55',
+  n1:'#e0a060', n2:'#c87a35',
+  ln:'rgba(180,110,50,0.55)'
+};
+
+function mkSVG(paths){
+  return `<svg viewBox="0 0 90 108" xmlns="http://www.w3.org/2000/svg">${paths}</svg>`;
+}
+
+// Rounded finger helper
+function finger(x,y,w,h,opts={}){
+  const rx = opts.rx || w/2;
+  const col = opts.col || C.s1;
+  let out = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${col}"/>`;
+  // fingernail
+  if(!opts.noNail){
+    const nx = x + w*0.2, ny = y+3, nw = w*0.6, nh = Math.min(7, w*0.45);
+    out += `<rect x="${nx}" y="${ny}" width="${nw}" height="${nh}" rx="${nw/2}" fill="rgba(255,245,230,0.45)"/>`;
+  }
+  return out;
+}
+function palm(x,y,w,h){
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${C.s2}"/>
+          <rect x="${x}" y="${y}" width="${w}" height="12" rx="8" fill="${C.s3}"/>
+          <line x1="${x+12}" y1="${y+6}" x2="${x+w-12}" y2="${y+6}" stroke="${C.ln}" stroke-width="1.2" stroke-linecap="round"/>`;
+}
+function knuckle(x,y){ return `<circle cx="${x}" cy="${y}" r="3" fill="${C.n2}" opacity="0.45"/>`; }
+
+/* ── TOSH: yumilgan mushtum ── */
+const TOSH = `<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="tpg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fcd5a0"/>
+      <stop offset="100%" stop-color="#e8a055"/>
+    </linearGradient>
+    <linearGradient id="tdg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e09050"/>
+      <stop offset="100%" stop-color="#c87030"/>
+    </linearGradient>
+  </defs>
+  <!-- Kaft -->
+  <rect x="12" y="52" width="72" height="52" rx="12" fill="url(#tpg)"/>
+  <!-- Kaft pastki qismi -->
+  <rect x="12" y="88" width="72" height="16" rx="10" fill="url(#tdg)" opacity="0.5"/>
+  <!-- 4 ta barmoq yumilgan -->
+  <!-- Jimjiloq -->
+  <rect x="13" y="36" width="17" height="26" rx="8" fill="url(#tpg)"/>
+  <!-- Ko'rsatkich -->
+  <rect x="31" y="28" width="18" height="32" rx="9" fill="url(#tpg)"/>
+  <!-- O'rta -->
+  <rect x="50" y="28" width="18" height="32" rx="9" fill="url(#tpg)"/>
+  <!-- Uzuk -->
+  <rect x="69" y="32" width="16" height="28" rx="8" fill="url(#tpg)"/>
+  <!-- Bo'g'im chiziqlari -->
+  <line x1="14" y1="49" x2="29" y2="49" stroke="#c07838" stroke-width="1.5" stroke-linecap="round" opacity="0.55"/>
+  <line x1="33" y1="47" x2="48" y2="47" stroke="#c07838" stroke-width="1.5" stroke-linecap="round" opacity="0.55"/>
+  <line x1="52" y1="47" x2="67" y2="47" stroke="#c07838" stroke-width="1.5" stroke-linecap="round" opacity="0.55"/>
+  <line x1="71" y1="48" x2="84" y2="48" stroke="#c07838" stroke-width="1.5" stroke-linecap="round" opacity="0.55"/>
+  <!-- Kaft chizig'i -->
+  <path d="M20 70 Q45 65 76 70" stroke="#c07838" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.4"/>
+</svg>`;
+
+/* ── QAYCHI: ko'rsatkich va o'rta barmoq ochiq, V shakli ── */
+const QAYCHI = `<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="qpg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fcd5a0"/>
+      <stop offset="100%" stop-color="#e8a055"/>
+    </linearGradient>
+    <linearGradient id="qdg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e09050"/>
+      <stop offset="100%" stop-color="#c87030"/>
+    </linearGradient>
+    <linearGradient id="qfg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde0b8"/>
+      <stop offset="100%" stop-color="#f0b070"/>
+    </linearGradient>
+  </defs>
+  <!-- Kaft -->
+  <rect x="12" y="58" width="72" height="50" rx="12" fill="url(#qpg)"/>
+  <rect x="12" y="92" width="72" height="16" rx="10" fill="url(#qdg)" opacity="0.45"/>
+  <!-- Jimjiloq - yumilgan -->
+  <rect x="13" y="44" width="17" height="24" rx="8" fill="url(#qpg)"/>
+  <!-- Uzuk - yumilgan -->
+  <rect x="69" y="44" width="16" height="24" rx="8" fill="url(#qpg)"/>
+  <!-- Ko'rsatkich - to'liq ochiq, chapga og'gan -->
+  <rect x="28" y="6" width="18" height="60" rx="9" fill="url(#qfg)" transform="rotate(-8 37 66)"/>
+  <!-- Tirnok (ko'rsatkich) -->
+  <rect x="30" y="8" width="11" height="9" rx="5" fill="rgba(255,245,225,0.55)" transform="rotate(-8 37 66)"/>
+  <!-- O'rta barmoq - to'liq ochiq, o'ngga og'gan -->
+  <rect x="52" y="5" width="18" height="62" rx="9" fill="url(#qfg)" transform="rotate(8 61 67)"/>
+  <!-- Tirnok (o'rta) -->
+  <rect x="55" y="7" width="11" height="9" rx="5" fill="rgba(255,245,225,0.55)" transform="rotate(8 61 67)"/>
+  <!-- Bo'g'im chiziqlari -->
+  <line x1="14" y1="56" x2="29" y2="56" stroke="#c07838" stroke-width="1.4" stroke-linecap="round" opacity="0.5"/>
+  <line x1="30" y1="60" x2="45" y2="60" stroke="#c07838" stroke-width="1.4" stroke-linecap="round" opacity="0.5"/>
+  <line x1="53" y1="60" x2="68" y2="60" stroke="#c07838" stroke-width="1.4" stroke-linecap="round" opacity="0.5"/>
+  <line x1="71" y1="56" x2="84" y2="56" stroke="#c07838" stroke-width="1.4" stroke-linecap="round" opacity="0.5"/>
+  <!-- Barmoqlar orasidagi chiziq -->
+  <line x1="49" y1="62" x2="49" y2="42" stroke="#c07838" stroke-width="1" stroke-linecap="round" opacity="0.3"/>
+  <!-- Kaft chizig'i -->
+  <path d="M20 76 Q45 70 76 76" stroke="#c07838" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.38"/>
+</svg>`;
+
+/* ── QOG'OZ: barcha barmoqlar yoyilgan ── */
+const QOGOZ = `<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gpg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fcd5a0"/>
+      <stop offset="100%" stop-color="#e8a055"/>
+    </linearGradient>
+    <linearGradient id="gfg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde0b8"/>
+      <stop offset="100%" stop-color="#f0b070"/>
+    </linearGradient>
+    <linearGradient id="gdg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e09050"/>
+      <stop offset="100%" stop-color="#c87030"/>
+    </linearGradient>
+  </defs>
+  <!-- Kaft -->
+  <rect x="14" y="64" width="70" height="46" rx="12" fill="url(#gpg)"/>
+  <rect x="14" y="96" width="70" height="14" rx="10" fill="url(#gdg)" opacity="0.4"/>
+  <!-- Bosh barmoq - chapga -->
+  <rect x="2" y="54" width="16" height="36" rx="8" fill="url(#gpg)" transform="rotate(-22 10 72)"/>
+  <rect x="4" y="55" width="10" height="9" rx="5" fill="rgba(255,245,225,0.5)" transform="rotate(-22 10 72)"/>
+  <!-- Jimjiloq -->
+  <rect x="14" y="8" width="16" height="62" rx="8" fill="url(#gfg)"/>
+  <rect x="17" y="10" width="10" height="9" rx="5" fill="rgba(255,245,225,0.5)"/>
+  <!-- Ko'rsatkich -->
+  <rect x="32" y="4" width="17" height="66" rx="8.5" fill="url(#gfg)"/>
+  <rect x="35" y="6" width="11" height="9" rx="5" fill="rgba(255,245,225,0.5)"/>
+  <!-- O'rta -->
+  <rect x="51" y="6" width="17" height="64" rx="8.5" fill="url(#gfg)"/>
+  <rect x="54" y="8" width="11" height="9" rx="5" fill="rgba(255,245,225,0.5)"/>
+  <!-- Uzuk -->
+  <rect x="70" y="12" width="16" height="58" rx="8" fill="url(#gpg)"/>
+  <rect x="73" y="14" width="10" height="9" rx="5" fill="rgba(255,245,225,0.45)"/>
+  <!-- Bo'g'im chiziqlari -->
+  <line x1="16" y1="66" x2="29" y2="66" stroke="#c07838" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+  <line x1="34" y1="66" x2="48" y2="66" stroke="#c07838" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+  <line x1="53" y1="66" x2="67" y2="66" stroke="#c07838" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+  <line x1="72" y1="66" x2="84" y2="66" stroke="#c07838" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+  <!-- Kaft chizig'i -->
+  <path d="M22 80 Q50 74 80 80" stroke="#c07838" stroke-width="1.3" fill="none" stroke-linecap="round" opacity="0.38"/>
+  <path d="M18 92 Q50 87 82 92" stroke="#c07838" stroke-width="1" fill="none" stroke-linecap="round" opacity="0.25"/>
+</svg>`;
+
+const handSVG = {tosh:TOSH, qaychi:QAYCHI, qogoz:QOGOZ};
+// Fix viewBox for hand-wrap sizing
+
+const hEmoji  = {tosh:'✊', qaychi:'☝️', qogoz:'🖐️'};
+const names   = {tosh:'Tosh', qaychi:'Qaychi', qogoz:"Qog'oz"};
+const allC    = ['tosh','qaychi','qogoz'];
+let scores={player:0,cpu:0}, streak=0, history=[], busy=false;
+
+function getResult(p,c){
+  if(p===c)return'draw';
+  if((p==='tosh'&&c==='qaychi')||(p==='qaychi'&&c==='qogoz')||(p==='qogoz'&&c==='tosh'))return'win';
+  return'lose';
+}
+function setDisabled(v){allC.forEach(k=>document.getElementById('btn-'+k).disabled=v);}
+
+function play(pc){
+  if(busy)return; busy=true; setDisabled(true);
+  const arena=document.getElementById('arena');
+  let n=3;
+  arena.innerHTML=`
+    <div class="arena-row">
+      <div class="arena-side">
+        <div class="arena-lbl">Sen</div>
+        <div class="hand-wrap shaking"><div class="hand-inner">${handSVG[pc]}</div></div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="arena-side">
+        <div class="arena-lbl">Komp</div>
+        <div class="hand-wrap cpu-hand shaking"><div class="hand-inner">${handSVG.tosh}</div></div>
+      </div>
+    </div>
+    <div class="countdown" id="cd">${n}</div>`;
+  const cdEl=document.getElementById('cd');
+  const t=setInterval(()=>{
+    n--;
+    if(n>0){
+      cdEl.textContent=n;
+      cdEl.style.animation='none'; void cdEl.offsetWidth;
+      cdEl.style.animation='cdPop 0.32s cubic-bezier(.175,.885,.32,1.275)';
+    } else { clearInterval(t); reveal(pc,arena); }
+  },480);
+}
+
+function reveal(pc, arena){
+  const cc = allC[Math.floor(Math.random()*3)];
+  const res = getResult(pc,cc);
+  if(res==='win'){scores.player++;streak=Math.max(0,streak)+1;}
+  else if(res==='lose'){scores.cpu++;streak=Math.min(0,streak)-1;}
+  else{streak=0;}
+  const pEl=document.getElementById('player-score');
+  const cEl=document.getElementById('cpu-score');
+  pEl.textContent=scores.player; cEl.textContent=scores.cpu;
+  if(res==='win'){pEl.classList.remove('bump');void pEl.offsetWidth;pEl.classList.add('bump');}
+  if(res==='lose'){cEl.classList.remove('bump');void cEl.offsetWidth;cEl.classList.add('bump');}
+  const sk=document.getElementById('streak');
+  if(streak>=3)sk.textContent=`🔥 ${streak} ketma-ket g'alaba!`;
+  else if(streak<=-3)sk.textContent=`💀 ${Math.abs(streak)} ketma-ket mag'lubiyat`;
+  else sk.textContent='';
+
+  let card='';
+  if(res==='win'){
+    card=`<div class="result-card win">
+      <div class="human-icon">🧑</div>
+      <div class="result-label">🎉 SIZ YUTDINGIZ!</div>
+      <div class="result-sub">${names[pc]} — ${names[cc]}ni mag'lub etdi</div>
+    </div>`;
+  } else if(res==='lose'){
+    card=`<div class="result-card lose">
+      <div class="robot-icon">
+        <div class="r-antenna"></div>
+        <div class="r-eyes"><div class="r-eye"></div><div class="r-eye"></div></div>
+        <div class="r-mouth"></div>
+      </div>
+      <div class="result-label">🤖 BOT YUTDI!</div>
+      <div class="result-sub">${names[cc]} — ${names[pc]}ni mag'lub etdi</div>
+    </div>`;
+  } else {
+    card=`<div class="result-card draw">
+      <div class="draw-row">
+        <div class="draw-person">
+          <div class="draw-avatar" style="background:linear-gradient(135deg,#004a70,#0088b0);box-shadow:0 0 14px rgba(0,180,220,0.3)">🧑</div>
+          <div class="draw-lbl">Sen</div>
+        </div>
+        <div class="draw-hs">🤝</div>
+        <div class="draw-person">
+          <div class="draw-avatar" style="background:linear-gradient(135deg,#700020,#a00030);box-shadow:0 0 14px rgba(200,0,60,0.3)">🤖</div>
+          <div class="draw-lbl">Bot</div>
+        </div>
+      </div>
+      <div class="result-label">DURRANG!</div>
+      <div class="result-sub">Ikkalangiz ham ${names[pc]} tanladingiz</div>
+    </div>`;
+  }
+
+  arena.innerHTML=`
+    <div class="arena-row">
+      <div class="arena-side">
+        <div class="arena-lbl">Sen</div>
+        <div class="hand-wrap"><div class="hand-inner pop">${handSVG[pc]}</div></div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="arena-side">
+        <div class="arena-lbl">Komp</div>
+        <div class="hand-wrap cpu-hand"><div class="hand-inner pop">${handSVG[cc]}</div></div>
+      </div>
+    </div>
+    <div class="result-visual">${card}</div>`;
+
+  history.unshift({player:pc,result:res});
+  if(history.length>14)history.pop();
+  document.getElementById('history-list').innerHTML=
+    history.map(h=>`<div class="history-item ${h.result}" title="${names[h.player]}">${hEmoji[h.player]}</div>`).join('');
+  setDisabled(false); busy=false;
+}
+
+function resetGame(){
+  scores={player:0,cpu:0};streak=0;history=[];
+  document.getElementById('player-score').textContent='0';
+  document.getElementById('cpu-score').textContent='0';
+  document.getElementById('streak').textContent='';
+  document.getElementById('history-list').innerHTML='<span style="color:var(--muted);font-size:0.78rem">Hali o\'yin yo\'q</span>';
+  document.getElementById('arena').innerHTML='<div class="waiting-msg">✨ Quyidagilardan birini tanlang ✨</div>';
+  setDisabled(false);busy=false;
+}
+
+// Populate buttons
+document.getElementById('bh-tosh').innerHTML=handSVG.tosh;
+document.getElementById('bh-qaychi').innerHTML=handSVG.qaychi;
+document.getElementById('bh-qogoz').innerHTML=handSVG.qogoz;
+
+/* ══════════════════════════════════
+   THEME TOGGLE
+══════════════════════════════════ */
+const html=document.documentElement;
+const thumb=document.getElementById('theme-thumb');
+function setTheme(t){
+  html.setAttribute('data-theme',t);
+  thumb.textContent=t==='night'?'🌙':'☀️';
+  localStorage.setItem('rps-theme',t);
+  initBgBlobs();
+}
+document.getElementById('theme-btn').addEventListener('click',()=>{
+  setTheme(html.getAttribute('data-theme')==='night'?'day':'night');
+});
+const saved=localStorage.getItem('rps-theme');
+if(saved)setTheme(saved);
+
+/* ══════════════════════════════════
+   ANIMATED BLOB BACKGROUND
+══════════════════════════════════ */
+const bgC=document.getElementById('bg-canvas');
+const bgX=bgC.getContext('2d');
+let blobs=[];
+function initBgBlobs(){
+  const night=html.getAttribute('data-theme')==='night';
+  const cols=night
+    ?['rgba(255,50,130,0.09)','rgba(50,180,255,0.08)','rgba(120,60,255,0.08)','rgba(255,200,0,0.05)','rgba(0,220,180,0.05)','rgba(255,90,40,0.04)']
+    :['rgba(255,160,30,0.08)','rgba(30,130,255,0.07)','rgba(255,180,0,0.07)','rgba(60,200,160,0.06)','rgba(255,60,110,0.05)','rgba(0,150,220,0.07)'];
+  blobs=[];
+  for(let i=0;i<8;i++){
+    blobs.push({
+      x:Math.random()*bgC.width, y:Math.random()*bgC.height,
+      r:80+Math.random()*220,
+      vx:(Math.random()-0.5)*0.3, vy:(Math.random()-0.5)*0.3,
+      color:cols[i%cols.length], phase:Math.random()*Math.PI*2
+    });
+  }
+}
+function resizeBg(){bgC.width=innerWidth;bgC.height=innerHeight;initBgBlobs();}
+window.addEventListener('resize',resizeBg); resizeBg();
+let bgF=0;
+(function bgLoop(){
+  requestAnimationFrame(bgLoop);
+  bgX.clearRect(0,0,bgC.width,bgC.height);
+  bgF+=0.007;
+  blobs.forEach(b=>{
+    b.x+=b.vx; b.y+=b.vy;
+    if(b.x<-b.r) b.x=bgC.width+b.r;
+    if(b.x>bgC.width+b.r) b.x=-b.r;
+    if(b.y<-b.r) b.y=bgC.height+b.r;
+    if(b.y>bgC.height+b.r) b.y=-b.r;
+    const p=1+0.18*Math.sin(bgF*1.5+b.phase);
+    const g=bgX.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r*p);
+    g.addColorStop(0,b.color); g.addColorStop(1,'rgba(0,0,0,0)');
+    bgX.fillStyle=g; bgX.beginPath(); bgX.arc(b.x,b.y,b.r*p,0,Math.PI*2); bgX.fill();
+  });
+})();
+
+/* ══════════════════════════════════
+   ANIMATED STARS CANVAS (moving + shooting)
+══════════════════════════════════ */
+const stC=document.getElementById('star-canvas');
+const stX=stC.getContext('2d');
+let stars=[], shooters=[];
+
+function resizeStar(){stC.width=innerWidth;stC.height=innerHeight;initStars();}
+function initStars(){
+  stars=[];
+  for(let i=0;i<130;i++){
+    const sz=0.5+Math.random()*2.2;
+    stars.push({
+      x:Math.random()*stC.width, y:Math.random()*stC.height,
+      r:sz, base:sz,
+      vx:(Math.random()-0.5)*0.12, vy:(Math.random()-0.5)*0.08,
+      phase:Math.random()*Math.PI*2,
+      speed:1.5+Math.random()*3
+    });
+  }
+}
+function spawnShooter(){
+  if(html.getAttribute('data-theme')!=='night') return;
+  shooters.push({
+    x:Math.random()*stC.width*0.8,
+    y:Math.random()*stC.height*0.3,
+    vx:6+Math.random()*5,
+    vy:3+Math.random()*3,
+    len:80+Math.random()*80,
+    alpha:1, life:1
+  });
+}
+setInterval(spawnShooter, 2200);
+
+window.addEventListener('resize',resizeStar); resizeStar();
+let stF=0;
+(function starLoop(){
+  requestAnimationFrame(starLoop);
+  stX.clearRect(0,0,stC.width,stC.height);
+  stF+=0.018;
+  if(html.getAttribute('data-theme')!=='night') return;
+
+  // Static + drifting stars
+  stars.forEach(s=>{
+    s.x+=s.vx; s.y+=s.vy;
+    if(s.x<0)s.x=stC.width; if(s.x>stC.width)s.x=0;
+    if(s.y<0)s.y=stC.height; if(s.y>stC.height)s.y=0;
+    const tw=0.15+0.85*((Math.sin(stF*s.speed+s.phase)+1)/2);
+    stX.beginPath();
+    stX.arc(s.x,s.y,s.base*tw,0,Math.PI*2);
+    const g=stX.createRadialGradient(s.x,s.y,0,s.x,s.y,s.base*tw+0.5);
+    g.addColorStop(0,`rgba(255,255,255,${tw*0.9})`);
+    g.addColorStop(0.5,`rgba(200,220,255,${tw*0.5})`);
+    g.addColorStop(1,'rgba(200,210,255,0)');
+    stX.fillStyle=g; stX.fill();
+  });
+
+  // Shooting stars
+  shooters=shooters.filter(s=>{
+    s.x+=s.vx; s.y+=s.vy; s.life-=0.025;
+    if(s.life<=0)return false;
+    stX.save();
+    const ang=Math.atan2(s.vy,s.vx);
+    const grad=stX.createLinearGradient(
+      s.x-Math.cos(ang)*s.len, s.y-Math.sin(ang)*s.len,
+      s.x, s.y
+    );
+    grad.addColorStop(0,'rgba(255,255,255,0)');
+    grad.addColorStop(0.6,`rgba(200,230,255,${s.life*0.4})`);
+    grad.addColorStop(1,`rgba(255,255,255,${s.life*0.9})`);
+    stX.strokeStyle=grad; stX.lineWidth=1.5;
+    stX.lineCap='round';
+    stX.beginPath();
+    stX.moveTo(s.x-Math.cos(ang)*s.len,s.y-Math.sin(ang)*s.len);
+    stX.lineTo(s.x,s.y);
+    stX.stroke();
+    // Head glow
+    stX.beginPath();
+    stX.arc(s.x,s.y,2.5,0,Math.PI*2);
+    stX.fillStyle=`rgba(255,255,255,${s.life})`;
+    stX.fill();
+    stX.restore();
+    return true;
+  });
+})();
+
+/* ══════════════════════════════════
+   CLOUDS (Day mode)
+══════════════════════════════════ */
+const cw=document.getElementById('cloud-wrap');
+[{w:130,h:42,t:'5%',d:44,dl:0,o:0.62},
+ {w:88,h:26,t:'13%',d:65,dl:-24,o:0.42},
+ {w:175,h:52,t:'2%',d:60,dl:-14,o:0.5},
+ {w:72,h:22,t:'19%',d:36,dl:-7,o:0.36},
+ {w:112,h:36,t:'9%',d:52,dl:-32,o:0.44}
+].forEach(c=>{
+  const el=document.createElement('div');
+  el.className='cloud';
+  const body=document.createElement('div');
+  body.className='cloud-body';
+  body.style.cssText=`width:${c.w}px;height:${c.h}px;`;
+  el.style.cssText=`top:${c.t};left:-${c.w+20}px;opacity:${c.o};animation-duration:${c.d}s;animation-delay:${c.dl}s;`;
+  el.appendChild(body);
+  cw.appendChild(el);
+});
+</script>
+</body>
+</html>
